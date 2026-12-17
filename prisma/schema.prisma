@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  chatbots     Chatbot[]
+}
+
+model Chatbot {
+  id              String              @id @default(cuid())
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  systemPrompt    String              @default("You are a helpful 3D AI assistant.")
+  personality     String              @default("friendly")
+  llmProvider     String              @default("openai")
+  llmModel        String              @default("gpt-4o-mini")
+  encryptedApiKey String?
+  modelUrl        String?
+  primaryColor    String              @default("#6366f1")
+  voiceId         String?
+  isPublished     Boolean             @default(false)
+  allowedDomains  String[]            @default([])
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  documents       KnowledgeDocument[]
+  chunks          DocumentChunk[]
+  conversations   Conversation[]
+
+  @@index([userId])
+}
+
+model KnowledgeDocument {
+  id         String          @id @default(cuid())
+  chatbotId  String
+  chatbot    Chatbot         @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  title      String
+  sourceType String          @default("text")
+  status     String          @default("pending")
+  createdAt  DateTime        @default(now())
+  chunks     DocumentChunk[]
+
+  @@index([chatbotId])
+}
+
+model DocumentChunk {
+  id         String                        @id @default(cuid())
+  documentId String
+  document   KnowledgeDocument             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chatbotId  String
+  chatbot    Chatbot                       @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  content    String
+  createdAt  DateTime          @default(now())
+
+  @@index([chatbotId])
+  @@index([documentId])
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  chatbotId String
+  chatbot   Chatbot   @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  visitorId String?
+  createdAt DateTime  @default(now())
+  messages  Message[]
+
+  @@index([chatbotId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
